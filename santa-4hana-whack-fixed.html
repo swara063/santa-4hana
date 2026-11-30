@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101b35">
+<title>SANTA/4HANA — Identity Resolution</title>
+<style>
+:root{--navy:#101b35;--panel:#192947;--panel2:#223657;--ice:#dcecff;--muted:#a9bad2;--cyan:#83ddf4;--gold:#ffd27a;--red:#ff646b;--green:#9de2bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -15%,#2c4770 0,#101b35 52%,#0b1428 100%);color:var(--ice);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer;touch-action:manipulation}.wrap{width:min(100% - 28px,560px);margin:auto;padding:20px 0 36px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;color:var(--cyan);font-size:.78rem;font-weight:800;letter-spacing:.12em}
+.pill{border:1px solid #47705f;color:var(--green);border-radius:99px;padding:5px 10px;font-size:.68rem;letter-spacing:.06em}
+.card{background:linear-gradient(145deg,rgba(30,49,80,.96),rgba(20,34,59,.98));border:1px solid #344b6e;border-radius:22px;padding:22px;box-shadow:0 18px 50px #0004}
+h1{font-size:clamp(2rem,8vw,3rem);line-height:1.05;margin:8px 0 12px}h2{font-size:1.45rem;margin:5px 0 10px}p{line-height:1.55;color:#d0def0;margin:8px 0}.eyebrow{color:var(--cyan);font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.sub{color:var(--muted);font-size:.9rem}.bigemoji{font-size:3.3rem;text-align:center;margin:8px}
+.btn{width:100%;border:0;border-radius:14px;padding:15px 18px;font-weight:800;background:linear-gradient(135deg,#a5e9f7,#6dc8e5);color:#10203b;box-shadow:0 6px 0 #367d9c;margin-top:12px}
+.btn.secondary{background:#2a3e60;color:var(--ice);box-shadow:none;border:1px solid #526989}.btn.gold{background:linear-gradient(135deg,#ffe2a3,#f4b94f);box-shadow:0 6px 0 #9a6827}
+.hidden{display:none!important}.progress{height:7px;background:#304363;border-radius:99px;overflow:hidden;margin:15px 0 20px}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#73d8f2,#ffd27a);transition:width .3s}
+.clue{border:1px solid #47705f;background:#172f37;border-radius:15px;padding:14px;margin:14px 0}.clue strong{color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}.memory-card{aspect-ratio:1;min-width:0;border:1px solid #547091;border-radius:13px;background:linear-gradient(145deg,#315078,#1e3150);font-size:clamp(1.5rem,7vw,2.2rem);display:grid;place-items:center;color:white}.memory-card.open,.memory-card.matched{background:#e8f5ff;color:#14223b}.memory-card.matched{border-color:var(--green);opacity:.75}
+.stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin:8px 0}
+.playfield{position:relative;height:310px;overflow:hidden;border-radius:18px;border:1px solid #506789;background:linear-gradient(#142744,#203c5b);margin:16px 0;touch-action:pan-y}
+.falling{position:absolute;top:-55px;font-size:2rem;user-select:none;filter:drop-shadow(0 3px 3px #0005)}
+.sack{position:absolute;bottom:8px;left:calc(50% - 35px);font-size:3rem;transition:left .04s;pointer-events:none}
+.controls{display:flex;gap:12px}.controls button{flex:1;padding:13px;border-radius:13px;border:1px solid #536b8b;background:#2a4164;color:white;font-size:1.4rem}
+.whackgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.hole{height:88px;border-radius:18px;background:#101d34;border:1px solid #405777;font-size:2.3rem;position:relative}
+.hole.active{background:#324c6d;border-color:var(--gold)}.hole.grinch{background:radial-gradient(circle,#a8ed69 0%,#4f8b2f 58%,#24451e 100%);border:3px solid #d5ff9c;box-shadow:0 0 22px #a4f56dcc;filter:none;transform:scale(1.04)}
+.impact{min-height:48px;text-align:center;font-size:1.8rem;font-weight:1000;letter-spacing:.04em;margin:4px 0 8px}
+.impact.oops{color:var(--red);text-shadow:0 2px 14px #ff646b66;animation:pop .22s ease-out}
+.impact.gotcha{color:var(--gold);text-shadow:0 2px 14px #ffd27a66;animation:pop .22s ease-out}
+@keyframes pop{0%{transform:scale(.65)}75%{transform:scale(1.12)}100%{transform:scale(1)}}
+.choice{padding:14px;border:1px solid #526989;background:#223657;color:var(--ice);border-radius:13px;text-align:left;margin-top:10px;width:100%}
+footer{text-align:center;color:#8195b4;font-size:.72rem;margin-top:18px}
+@media(min-width:500px){.playfield{height:340px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><span>✦ SANTA/4HANA</span><span class="pill">SYSTEM ONLINE</span></header>
+<div class="progress"><span id="progress"></span></div>
+
+<section id="welcome" class="card">
+  <div class="bigemoji">🎄</div>
+  <div class="eyebrow">Secret Santa identity resolution</div>
+  <h1>Hello, Anmy!</h1>
+  <p>You've been assigned a Secret Santa. Their identity is classified, so we've prepared three little Christmas challenges to unlock the clues.</p>
+  <p class="sub">Three games · about 2–3 minutes · no pressure on your scores</p>
+  <button class="btn" id="start">LET'S PLAY</button>
+</section>
+
+<section id="game" class="card hidden">
+  <div class="eyebrow" id="level">LEVEL 01</div>
+  <h2 id="gameTitle">Santa's Memory Match</h2>
+  <p id="instructions"></p>
+  <div id="gameContent"></div>
+  <div id="feedback" class="clue hidden"></div>
+  <button class="btn hidden" id="continue">UNLOCK MY CLUE</button>
+</section>
+
+<section id="clueScreen" class="card hidden">
+  <div class="bigemoji">🔓</div><div class="eyebrow">Clue unlocked</div>
+  <h2 id="clueTitle">A clue for you</h2><p id="clueText"></p>
+  <button class="btn" id="next">NEXT CHALLENGE</button>
+</section>
+
+<section id="tenureTeaser" class="card hidden">
+  <div class="bigemoji">🕵️‍♀️</div>
+  <div class="eyebrow">Before the next challenge</div>
+  <h2>One clue is not enough, Anmy!</h2>
+  <p>Okay, so your Secret Santa reports to <strong>Anuj</strong>. But how are you going to find them?</p>
+  <p>Think about their experience at SAP. Are they an old-timer, a mid-level professional, or someone who's only just getting started?</p>
+  <p class="sub">Let's uncover how long they've been here. Your next challenge awaits… 👀</p>
+  <button class="btn" id="startSecond">BRING ON THE NEXT GAME</button>
+</section>
+
+<section id="final" class="card hidden">
+  <div class="bigemoji">🎁</div><div class="eyebrow">Investigation complete</div>
+  <h1>You've unlocked all the clues!</h1>
+  <div class="clue"><div class="eyebrow">Final clue</div><h2 style="font-size:2.3rem;letter-spacing:.32em;text-align:center">_ _ _ _ _</h2><p style="text-align:center;margin:0">Your Secret Santa's first name has exactly <strong>FIVE LETTERS</strong>.</p></div>
+  <p>Ready for your final mission, Anmy?</p>
+  <button class="btn" id="teams">🔎 I'LL FIND YOU ON TEAMS!</button>
+  <button class="btn gold" id="spill">🎁 JUST SPILL THE BEANS ALREADY!</button>
+</section>
+
+<section id="teamsEnd" class="card hidden">
+  <div class="bigemoji">🕵️‍♀️</div><div class="eyebrow">Detective mode activated</div>
+  <h1>Your mission awaits!</h1>
+  <p>Anmy, head to Microsoft Teams and investigate the BDC Data &amp; AI org chart. Start with employees reporting to Anuj. Look for the Early Talent who joined SAP around 4.5 months ago, then match the first name with five letters. You’ve got this!</p>
+  <p class="sub">Happy hunting. Your Secret Santa is closer than you think! 🎄</p>
+</section>
+
+<section id="reveal" class="card hidden">
+  <div class="bigemoji">🎉🎅🎁</div><div class="eyebrow">Identity successfully decrypted</div>
+  <h1 style="text-align:center">IT'S SWARA!</h1>
+  <p style="text-align:center">Surprise, Anmy! Your Secret Santa has been hiding in plain sight.</p>
+  <div class="clue" style="text-align:center"><strong>Merry Christmas!</strong><br><span class="sub">End of investigation. Beginning of gifting.</span></div>
+</section>
+<footer>Made with festive intent (and a questionable amount of SAP energy).</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const sections=['welcome','game','clueScreen','tenureTeaser','final','teamsEnd','reveal'];
+function show(id){sections.forEach(s=>$(s).classList.toggle('hidden',s!==id));}
+let level=0,scores=[0,0,0],locked=false;
+const clues=[
+ {title:'CLUE 01 — FOLLOW THE REPORTING LINE',text:'First lead: your Secret Santa reports to <strong>Anuj</strong>. That narrows the search… but it doesn’t tell you who they are. Keep digging, detective.'},
+ {title:'CLUE 02 — HOW LONG HAVE THEY BEEN HERE?',text:'You were right to wonder about their experience! Your Secret Santa joined SAP around <strong>4.5 months ago</strong> — they’re an <strong>Early Talent (ET) employee</strong>. A relatively fresh face, not an old-timer. 👀'},
+ {title:'CLUE 03 — THE NAME GAME',text:'One last detail: your Secret Santa’s first name has exactly <strong>FIVE LETTERS</strong>. Can you connect the dots?'}
+];
+function setProgress(n){$('progress').style.width=(n/3*100)+'%';}
+$('start').onclick=()=>beginLevel(0);
+$('next').onclick=()=>{
+ if(level===0){show('tenureTeaser');return;}
+ if(level===1){beginLevel(2);return;}
+ if(level===2){show('final');setProgress(3);}
+};
+$('startSecond').onclick=()=>beginLevel(1);
+function beginLevel(n){
+ level=n;locked=false;show('game');$('feedback').classList.add('hidden');$('continue').classList.add('hidden');
+ $('level').textContent='LEVEL 0'+(n+1)+' / 03';
+ const configs=[
+  ["Santa's Memory Match","Flip the cards and match all ten Christmas pairs. Take your time!"],
+  ["Catch Santa's Presents","Move the sack left and right. Catch as many presents as you can before time runs out."],
+  ["Whack the Grinch","Catch the ugly GREEN Grinch when he pops up. Snowmen are innocent — don't hit them!"]
+ ];
+ $('gameTitle').textContent=configs[n][0];$('instructions').textContent=configs[n][1];
+ if(n===0)memoryGame();if(n===1)catchGame();if(n===2)whackGame();
+}
+function finishGame(score,message){
+ if(locked)return;locked=true;scores[level]=score;
+ $('feedback').innerHTML=message;
+ $('feedback').classList.remove('hidden');$('continue').classList.remove('hidden');
+ $('continue').textContent='CONTINUE TO MY CLUE';
+}
+$('continue').onclick=()=>{
+ if(!locked)return;
+ $('clueTitle').textContent=clues[level].title;
+ $('clueText').innerHTML=clues[level].text;
+ show('clueScreen');setProgress(level+1);
+};
+function memoryGame(){
+ const symbols=['🎁','🔔','🦌','🎄','⭐','🍬','🧦','🍭','🛷','🕯️'];
+ let deck=[...symbols,...symbols].sort(()=>Math.random()-.5),first=null,busy=false,matches=0,moves=0;
+ $('gameContent').innerHTML='<div class="stats"><span id="moves">Moves: 0</span><span id="pairs">Pairs: 0 / 10</span></div><div class="grid" id="memoryGrid"></div>';
+ const grid=$('memoryGrid');
+ deck.forEach(sym=>{
+  let b=document.createElement('button');b.className='memory-card';b.textContent='❄️';b.setAttribute('aria-label','Hidden Christmas card');
+  b.onclick=()=>{
+   if(busy||b.classList.contains('matched')||b.classList.contains('open'))return;
+   b.classList.add('open');b.textContent=sym;
+   if(!first){first={b,sym};return;}
+   moves++;$('moves').textContent='Moves: '+moves;
+   if(first.sym===sym){
+    first.b.classList.add('matched');b.classList.add('matched');first=null;matches++;
+    $('pairs').textContent='Pairs: '+matches+' / 10';
+    if(matches===10)finishGame(moves,'<strong>All ten pairs matched!</strong> That was impressive, Anmy. 🎄');
+   }else{
+    busy=true;let prev=first.b;first=null;
+    setTimeout(()=>{prev.classList.remove('open');prev.textContent='❄️';b.classList.remove('open');b.textContent='❄️';busy=false;},650);
+   }
+  };
+  grid.appendChild(b);
+ });
+}
+function catchGame(){
+ $('gameContent').innerHTML='<div class="clue" id="readyCatch"><strong>Ready, Anmy?</strong><p>When you tap start, you’ll have 25 seconds to catch the gifts. The game won’t begin before you’re ready.</p><button class="btn" id="startCatch">START CATCHING</button></div><div id="catchArena" class="hidden"><div class="stats"><span id="catchScore">🎁 Gifts: 0</span><span id="catchTime">Time: 25s</span></div><div class="playfield" id="field"><div class="sack" id="sack">🧺</div></div><div class="controls"><button id="left" aria-label="Move left">◀</button><button id="right" aria-label="Move right">▶</button></div></div>';
+ const field=$('field'),sack=$('sack');let x=50,score=0,time=25,items=[],running=false;
+ function move(dir){x=Math.max(8,Math.min(92,x+dir*9));sack.style.left=`calc(${x}% - 25px)`;}
+ $('left').onclick=()=>move(-1);$('right').onclick=()=>move(1);
+ field.addEventListener('touchmove',e=>{let r=field.getBoundingClientRect();x=Math.max(5,Math.min(95,(e.touches[0].clientX-r.left)/r.width*100));sack.style.left=`calc(${x}% - 25px)`;},{passive:true});
+ let spawn,tick,frame;
+ function start(){
+  if(running)return;running=true;$('readyCatch').classList.add('hidden');$('catchArena').classList.remove('hidden');
+  spawn=setInterval(()=>{if(!running)return;let el=document.createElement('div');el.className='falling';el.textContent=Math.random()<.82?'🎁':'🪨';el.style.left=(5+Math.random()*88)+'%';field.appendChild(el);items.push({el,y:-50,good:el.textContent==='🎁'});},850);
+  tick=setInterval(()=>{if(!running)return;time--;$('catchTime').textContent='Time: '+time+'s';if(time<=0)end();},1000);
+  frame=setInterval(()=>{if(!running)return;let fr=field.getBoundingClientRect(),sr=sack.getBoundingClientRect();items=items.filter(it=>{it.y+=3.6;it.el.style.top=it.y+'px';let ir=it.el.getBoundingClientRect();if(ir.bottom>=sr.top&&ir.left<sr.right&&ir.right>sr.left){if(it.good)score++;$('catchScore').textContent='🎁 Gifts: '+score;it.el.remove();return false;}if(it.y>fr.height){it.el.remove();return false;}return true;});},30);
+ }
+ $('startCatch').onclick=start;
+ function end(){
+  if(!running)return;running=false;clearInterval(spawn);clearInterval(tick);clearInterval(frame);items.forEach(i=>i.el.remove());
+  finishGame(score,score>=5?`<strong>Great catching, Anmy!</strong> You collected ${score} gifts. 🎁`:`<strong>No worries, Anmy!</strong> You collected ${score} gifts. Santa says let's proceed anyway! 🎅`);
+ }
+}
+function whackGame(){
+  $('gameContent').innerHTML = `
+    <div class="clue" id="readyWhack">
+      <strong>Final game, Anmy!</strong>
+      <p>Tap the GREEN Grinch to catch him: +1 point. Tap a snowman by mistake: −1 point. You have 25 seconds. Ready?</p>
+      <button class="btn" id="startWhack">START THE HUNT</button>
+    </div>
+    <div id="whackArena" class="hidden">
+      <div class="impact" id="impact" aria-live="polite"></div>
+      <div class="stats">
+        <span id="grinchCaught">🤢 Grinches caught: 0</span>
+        <span id="whackScore">⭐ Score: 0</span>
+        <span id="whackTime">Time: 25s</span>
+      </div>
+      <div class="whackgrid" id="whackGrid"></div>
+    </div>`;
+
+  const grid = $('whackGrid');
+  const holes = [];
+  let caught = 0, score = 0, time = 25, running = false;
+  let clock = null, cycleTimer = null, hideTimer = null, impactTimer = null;
+  let currentHole = null;
+
+  for (let i = 0; i < 9; i++) {
+    const hole = document.createElement('button');
+    hole.type = 'button';
+    hole.className = 'hole';
+    hole.textContent = '❄️';
+    hole.dataset.kind = 'empty';
+    hole.setAttribute('aria-label', 'Empty hole');
+    hole.addEventListener('click', () => {
+      if (!running || !hole.classList.contains('active')) return;
+      const kind = hole.dataset.kind;
+      if (kind !== 'grinch' && kind !== 'snowman') return;
+
+      if (kind === 'grinch') {
+        caught += 1;
+        score += 1;
+        showImpact('GRINCH CAUGHT! +1', 'gotcha');
+      } else {
+        score -= 1;
+        showImpact('OOPS! SNOWMAN! −1', 'oops');
+      }
+      updateStats();
+      deactivateHole(hole);
+      clearTimeout(hideTimer);
+      clearTimeout(cycleTimer);
+      scheduleNext(220);
+    });
+    holes.push(hole);
+    grid.appendChild(hole);
+  }
+
+  function updateStats() {
+    $('grinchCaught').textContent = '🤢 Grinches caught: ' + caught;
+    $('whackScore').textContent = '⭐ Score: ' + score;
+  }
+
+  function showImpact(message, kind) {
+    const el = $('impact');
+    el.textContent = message;
+    el.className = 'impact ' + kind;
+    clearTimeout(impactTimer);
+    impactTimer = setTimeout(() => {
+      el.textContent = '';
+      el.className = 'impact';
+    }, 700);
+  }
+
+  function deactivateHole(hole) {
+    if (!hole) return;
+    hole.classList.remove('active', 'grinch');
+    hole.textContent = '❄️';
+    hole.dataset.kind = 'empty';
+    hole.setAttribute('aria-label', 'Empty hole');
+    if (currentHole === hole) currentHole = null;
+  }
+
+  function clearAllHoles() {
+    holes.forEach(deactivateHole);
+    currentHole = null;
+  }
+
+  function scheduleNext(delay) {
+    if (!running) return;
+    clearTimeout(cycleTimer);
+    cycleTimer = setTimeout(popTarget, delay);
+  }
+
+  function popTarget() {
+    if (!running) return;
+    clearAllHoles();
+    const hole = holes[Math.floor(Math.random() * holes.length)];
+    const isGrinch = Math.random() < 0.5;
+    currentHole = hole;
+    hole.dataset.kind = isGrinch ? 'grinch' : 'snowman';
+    hole.textContent = isGrinch ? '🤢' : '☃️';
+    hole.classList.add('active');
+    if (isGrinch) {
+      hole.classList.add('grinch');
+      hole.setAttribute('aria-label', 'Green Grinch: tap to catch for plus one point');
+    } else {
+      hole.setAttribute('aria-label', 'Snowman: tap by mistake and lose one point');
+    }
+    hideTimer = setTimeout(() => {
+      if (!running) return;
+      deactivateHole(hole);
+      scheduleNext(180);
+    }, 850);
+  }
+
+  $('startWhack').addEventListener('click', () => {
+    if (running) return;
+    running = true;
+    $('readyWhack').classList.add('hidden');
+    $('whackArena').classList.remove('hidden');
+    updateStats();
+    $('whackTime').textContent = 'Time: 25s';
+    popTarget();
+    clock = setInterval(() => {
+      time -= 1;
+      $('whackTime').textContent = 'Time: ' + time + 's';
+      if (time <= 0) endGame();
+    }, 1000);
+  });
+
+  function endGame() {
+    if (!running) return;
+    running = false;
+    clearInterval(clock);
+    clearTimeout(cycleTimer);
+    clearTimeout(hideTimer);
+    clearTimeout(impactTimer);
+    clearAllHoles();
+
+    let message;
+    if (score < 0) {
+      message = `<strong>OOPS! YOU HIT MORE SNOWMEN THAN GRINCHES! 😅</strong><br><br>You caught ${caught} Grinch${caught === 1 ? '' : 'es'}, but your final score is ${score}.<br><br>Don't worry, Anmy — Santa is letting you continue. Your final clue awaits! 🎅`;
+    } else if (score === 0) {
+      message = `<strong>THE GRINCH PUT UP A FIGHT! 🤢</strong><br><br>You caught ${caught} Grinches and finished with a score of 0.<br><br>Santa says let's proceed anyway! 🎅`;
+    } else {
+      message = `<strong>YOU CAUGHT THE GRINCH! 🎯</strong><br><br>Anmy, you caught ${caught} Grinches!<br>Your final score is +${score}.<br><br>Santa says you've earned your final clue! 🎄`;
+    }
+    finishGame(score, message);
+  }
+}
+$('teams').onclick=()=>show('teamsEnd');
+$('spill').onclick=()=>show('reveal');
+</script>
+</body>
+</html>
